@@ -1,4 +1,4 @@
-import time
+from datetime import time
 
 IP = "0.0.0.0" # The IP of the microcontroller
 DOOR_THRESHOLD = 5 # The amount of chickens that need to be in the region to send the closing command

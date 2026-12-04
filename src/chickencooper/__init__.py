@@ -7,7 +7,7 @@ import chickencooper.visionHandling as visionHandling
 logger = logging.getLogger(__name__)
 
 video_capture = cv2.VideoCapture(0) # Todo add config options
-model = YOLO("yolo26n.pt")
+model = YOLO("yolo26s.pt")
 
 def main() -> None:
     logging.basicConfig(filename='Log.log', level=logging.INFO) # TODO MAKE A CONFIG FOR LEVEL AND ADD TIMESTAMPS

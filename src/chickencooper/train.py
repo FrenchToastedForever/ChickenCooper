@@ -1,7 +1,7 @@
 from ultralytics import YOLO
 
 # Load a pretrained YOLO26n model
-model = YOLO("yolo26n.pt")
+model = YOLO("yolo26l.pt")
 
 # Train the model on the COCO8 dataset for 100 epochs
 train_results = model.train(
