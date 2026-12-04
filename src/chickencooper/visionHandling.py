@@ -11,7 +11,7 @@ def mainVisionLoop(video_capture, model):
             break
         results = model.predict(
             source=frame,
-            classes=[14], # Will Probaly be 0 if trained on your own coop data/videos
+            classes=[0], # Will Probaly be 0 if trained on your own coop data/videos
             # Todo train model on coop videos
             conf=0.5,
             verbose=False
@@ -25,4 +25,4 @@ def mainVisionLoop(video_capture, model):
                 b'Content-Type: image/jpeg\r\n\r\n' + buffer.tobytes() + b'\r\n')
         # Only used in testing when there is no webui built yet
         # cv2.imshow("YOLO Inference", annotated_frame)
-        video_capture.release()
+    # video_capture.release()
