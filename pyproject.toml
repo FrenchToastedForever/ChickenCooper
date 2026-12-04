@@ -5,7 +5,8 @@ description = "Layout of programs supporting my automatic chicken coop door mana
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-   "ultralytics"
+   "ultralytics",
+   "flask"
 ]
 
 [project.scripts]

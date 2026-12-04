@@ -18,7 +18,11 @@ def mainVisionLoop(video_capture, model):
         )
         for r in results:
             modded_frame = r.plot() # type: ignore
-            yield modded_frame
+            ret, buffer = cv2.imencode('.jpg', modded_frame)
+            if not ret:
+                continue
+            yield (b'--frame\r\n'
+                b'Content-Type: image/jpeg\r\n\r\n' + buffer.tobytes() + b'\r\n')
         # Only used in testing when there is no webui built yet
         # cv2.imshow("YOLO Inference", annotated_frame)
         video_capture.release()
