@@ -1,8 +1,15 @@
 import logging
 import cv2
 from ultralytics import YOLO
+import chickencooper.globals as globals
+import time
+import chickencooper.commands as commands
+import chickencooper.config as config
+from datetime import datetime
 
+cutoff = config.TIME_CUTOFF
 logger = logging.getLogger(__name__)
+fallback_time = config.EMERGENCY_FALLBACK_TIME
 
 def mainVisionLoop(video_capture, model):
     while video_capture.isOpened():
@@ -19,6 +26,17 @@ def mainVisionLoop(video_capture, model):
         for r in results:
             modded_frame = r.plot() # type: ignore
             total_count = len(r.boxes)
+            globals.total_count = total_count
+            current_time = datetime.now()
+            if total_count>=config.DOOR_THRESHOLD and current_time.time >= cutoff:
+                commands.send_command("CLOSE_DOOR")
+            elif current_time.time >= fallback_time:
+                commands.send_command("CLOSE_DOOR")
+                print(f"COOP WAS CLOSED BEFORE VERIFYING ALL CHICKENS!")
+                print(f"CHECK ON VIDEO FEED TO VERIFY THEY ARE THERE")
+                # TODO add notification integration to notify users
+            else:
+                print("Current time of " + str(current_time.time) + " is less that the required to close the door")
             modded_frame = cv2.putText(modded_frame, "Count: " + str(total_count), (50, 100), cv2.FONT_HERSHEY_SIMPLEX, 1, (0,255,0), 2, cv2.LINE_AA)
             ret, buffer = cv2.imencode('.jpg', modded_frame)
             if not ret:
