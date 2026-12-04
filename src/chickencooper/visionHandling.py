@@ -13,7 +13,7 @@ def mainVisionLoop(video_capture, model):
             source=frame,
             classes=[0], # Will Probaly be 0 if trained on your own coop data/videos
             # Todo train model on coop videos
-            conf=0.65,
+            conf=0.50,
             verbose=False
         )
         for r in results:
