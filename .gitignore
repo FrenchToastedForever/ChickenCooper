@@ -2,3 +2,5 @@
 yolo*
 *.pyc
 __pycache__/
+*.log
+.python-version
