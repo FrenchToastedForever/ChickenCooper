@@ -3,6 +3,7 @@ import logging
 import chickencooper.webserver as webserver
 from ultralytics import YOLO
 import chickencooper.visionHandling as visionHandling
+import chickencooper.globals as globals
 
 logger = logging.getLogger(__name__)
 
@@ -17,7 +18,9 @@ def main() -> None:
     #     if cv2.waitKey(1) & 0xFF == ord('q'):
     #         break
     # cv2.destroyAllWindows()
+    globals.webserver_active = True
     webserver.start_webserver(model, video_capture)
+    globals.webserver_active = False
     
 if __name__ == "__main__":
     main()
