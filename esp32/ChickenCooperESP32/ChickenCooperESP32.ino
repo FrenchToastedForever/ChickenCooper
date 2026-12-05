@@ -27,6 +27,7 @@ int blinksRemaining = 0;
 int pendingBlinks = 0;
 bool ledIsOn = false;
 bool inSequenceGap = false;
+bool doorClosed = false;
 unsigned long lastLedChangeMs = 0;
 unsigned long lastWifiCheckMs = 0;
 
@@ -83,6 +84,61 @@ void updateLed() {
   }
 }
 
+String escapeJson(const String& input) {
+  String escaped;
+  escaped.reserve(input.length());
+  for (size_t i = 0; i < input.length(); ++i) {
+    char c = input[i];
+    switch (c) {
+      case '"':
+        escaped += "\\\"";
+        break;
+      case '\\':
+        escaped += "\\\\";
+        break;
+      case '\b':
+        escaped += "\\b";
+        break;
+      case '\f':
+        escaped += "\\f";
+        break;
+      case '\n':
+        escaped += "\\n";
+        break;
+      case '\r':
+        escaped += "\\r";
+        break;
+      case '\t':
+        escaped += "\\t";
+        break;
+      default:
+        if (static_cast<unsigned char>(c) >= 0x20) {
+          escaped += c;
+        }
+        break;
+    }
+  }
+  return escaped;
+}
+
+void sendCommandStatus(int httpCode, bool ok, const String& cmd, const char* status, const String& error = "") {
+  String body = "{\"ok\":";
+  body += (ok ? "true" : "false");
+  body += ",\"command\":\"";
+  body += escapeJson(cmd);
+  body += "\",\"status\":\"";
+  body += escapeJson(status);
+  body += "\",\"door_closed\":";
+  body += (doorClosed ? "true" : "false");
+  if (error.length() > 0) {
+    body += ",\"error\":\"";
+    body += escapeJson(error);
+    body += "\"";
+  }
+  body += "}";
+  server.send(httpCode, "application/json", body);
+}
+
 void handleRoot() {
   server.send(
       200,
@@ -92,7 +148,7 @@ void handleRoot() {
 
 void handleCommand() {
   if (!server.hasArg("cmd")) {
-    server.send(400, "text/plain", "Missing 'cmd' parameter");
+    sendCommandStatus(400, false, "", "ERROR", "Missing 'cmd' parameter");
     return;
   }
 
@@ -102,14 +158,26 @@ void handleCommand() {
 
   if (cmd == "OPEN_DOOR") {
     // TODO: replace with door-open actuator logic
+    bool opened = true;
     queueBlinks(1);
-    server.send(200, "text/plain", "OK: OPEN_DOOR");
+    if (opened) {
+      doorClosed = false;
+      sendCommandStatus(200, true, cmd, "OPEN");
+    } else {
+      sendCommandStatus(500, false, cmd, "OPEN_FAILED", "Failed to open door");
+    }
   } else if (cmd == "CLOSE_DOOR") {
     // TODO: replace with door-close actuator logic
+    bool closed = true;
     queueBlinks(2);
-    server.send(200, "text/plain", "OK: CLOSE_DOOR");
+    if (closed) {
+      doorClosed = true;
+      sendCommandStatus(200, true, cmd, "CLOSED");
+    } else {
+      sendCommandStatus(500, false, cmd, "CLOSE_FAILED", "Failed to close door");
+    }
   } else {
-    server.send(400, "text/plain", "Unknown command: " + cmd);
+    sendCommandStatus(400, false, cmd, "ERROR", "Unknown command");
   }
 }
 
@@ -140,7 +208,7 @@ void setup() {
   server.on("/", HTTP_GET, handleRoot);
   server.on("/command", HTTP_GET, handleCommand);
   server.onNotFound([]() {
-    server.send(404, "text/plain", "Not found");
+    sendCommandStatus(404, false, "", "ERROR", "Not found");
   });
 
   server.begin();

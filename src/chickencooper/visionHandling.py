@@ -12,6 +12,24 @@ cutoff = config.TIME_CUTOFF
 logger = logging.getLogger(__name__)
 fallback_time = config.EMERGENCY_FALLBACK_TIME
 
+
+def handle_door_schedule(total_count, current_time):
+    """Evaluate door open/close schedule and update door_closed only after ESP32 confirmation."""
+    now_time = current_time.time()
+    if total_count >= config.DOOR_THRESHOLD and now_time >= config.TIME_CUTOFF and not globals.door_closed:
+        if commands.send_command("CLOSE_DOOR"):
+            globals.door_closed = True
+    elif now_time >= config.EMERGENCY_FALLBACK_TIME and not globals.door_closed:
+        if commands.send_command("CLOSE_DOOR"):
+            globals.door_closed = True
+            print("COOP WAS CLOSED BEFORE VERIFYING ALL CHICKENS!")
+            print("CHECK ON VIDEO FEED TO VERIFY THEY ARE THERE")
+            # TODO add notification integration to notify users
+    elif config.OPEN_TIME <= now_time < config.TIME_CUTOFF and globals.door_closed:
+        if commands.send_command("OPEN_DOOR"):
+            globals.door_closed = False
+
+
 def mainVisionLoop(video_capture, model):
     fps_lock = threading.Lock()
     stop_event = threading.Event()
@@ -51,13 +69,7 @@ def mainVisionLoop(video_capture, model):
                 total_count = len(r.boxes)
                 globals.total_count = total_count
                 current_time = datetime.now()
-                if total_count>=config.DOOR_THRESHOLD and current_time.time() >= cutoff:
-                    commands.send_command("CLOSE_DOOR")
-                elif current_time.time() >= fallback_time:
-                    commands.send_command("CLOSE_DOOR")
-                    print(f"COOP WAS CLOSED BEFORE VERIFYING ALL CHICKENS!")
-                    print(f"CHECK ON VIDEO FEED TO VERIFY THEY ARE THERE")
-                    # TODO add notification integration to notify users
+                handle_door_schedule(total_count, current_time)
                 with fps_lock:
                     fps_display = fps
                 modded_frame = cv2.putText(modded_frame, "Count: " + str(total_count), (50, 100), cv2.FONT_HERSHEY_SIMPLEX, 1, (0,255,0), 2, cv2.LINE_AA)
